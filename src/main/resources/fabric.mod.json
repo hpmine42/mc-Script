@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "mcscript",
+  "version": "${version}",
+  "name": "MC Script",
+  "description": "Client-side, validated scene playback for the real player.",
+  "environment": "client",
+  "entrypoints": { "client": ["de.mcscript.client.McScriptClient"] },
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
+}

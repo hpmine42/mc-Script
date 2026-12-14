@@ -1,0 +1,7 @@
+# Architecture
+
+`SceneParser` reads a bounded UTF-8 file and validates the whole document into immutable `Scene` data before playback. It rejects unknown fields and duplicate keys. A sequential list of groups is scheduled by `Engine`; actions in a group advance on the same client tick, with resource conflicts statically rejected. Action lifecycle states are WAITING, RUNNING, COMPLETED, FAILED and CANCELLED. Errors stop by default; `stop_on_error: false` permits remaining actions to continue. Durations and total scene duration are bounded tick budgets; there is no wall-clock timeout while paused.
+
+`PlayerDriver` is the adapter between the core and Minecraft: it holds a key mapping or interpolates player rotation. It never writes player position or velocity. `McScriptClient` handles client ticks, attended commands, world/player change cancellation and a HUD overlay; `SceneScreen` provides status and stop. All driver calls are made on the client thread. Opening a screen pauses and releases the held synthetic key; resume is explicit. There are no worker threads or blocking playback loops; file reading is bounded but synchronous on the client thread.
+
+The parser is currently a fixed whitelist rather than an extensible registry. The resource set includes future hand/inventory categories, but they have no controller or actions yet. Runtime integration and concurrency with other mods or manual key input have not been tested.

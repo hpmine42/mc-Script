@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "Walk and look",
+  "steps": [
+    [
+      { "type": "move", "direction": "forward", "ticks": 80 },
+      { "type": "look", "yaw": 90, "pitch": 0, "ticks": 80 }
+    ],
+    { "type": "wait", "ticks": 20 }
+  ]
+}

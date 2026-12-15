@@ -21,7 +21,7 @@ public final class McScriptClient implements ClientModInitializer {
     private Engine engine; private Scene loaded; private Object playbackWorld; private Object playbackPlayer;
     private final Path directory=FabricLoader.getInstance().getGameDir().resolve("mcscript");
     @Override public void onInitializeClient() {
-        Minecraft mc=Minecraft.getInstance(); engine=new Engine(new PlayerDriver(mc));
+        Minecraft mc=Minecraft.getInstance(); PlayerDriver driver=new PlayerDriver(mc); engine=new Engine(driver);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (engine.state()==Engine.State.RUNNING || engine.state()==Engine.State.PAUSED) {
                 if (client.level==null || client.player==null || client.level!=playbackWorld || client.player!=playbackPlayer) engine.fail("World or player changed");
@@ -31,6 +31,7 @@ public final class McScriptClient implements ClientModInitializer {
         });
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("mcscript","playback"), (graphics,delta) -> {
             if (engine.state()==Engine.State.RUNNING || engine.state()==Engine.State.PAUSED || engine.state()==Engine.State.FAILED) graphics.text(mc.font,"MC Script: " + engine.status(),8,8,0xFFFFFFFF,true);
+            if (driver.caption()!=null) graphics.centeredText(mc.font, driver.caption(), graphics.guiWidth()/2, graphics.guiHeight()-65, 0xFFFFFFFF);
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher,registry) -> dispatcher.register(ClientCommands.literal("mcs").requires(FabricClientCommandSource::attended)
             .executes(c -> run(c.getSource(),"status",null))

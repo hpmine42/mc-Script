@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "name": "The last light",
+  "steps": [
+    { "type": "caption", "text": "The last light", "ticks": 60 },
+    [
+      { "type": "move", "direction": "forward", "ticks": 80 },
+      { "type": "look_relative", "yaw": 45, "pitch": -10, "ticks": 80 },
+      { "type": "caption", "text": "There was still a way home.", "ticks": 80 }
+    ],
+    { "type": "wait", "ticks": 20 },
+    { "type": "look_relative", "yaw": -90, "pitch": 10, "ticks": 80 },
+    { "type": "caption", "text": "The end", "ticks": 60 }
+  ]
+}

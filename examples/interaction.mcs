@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "name": "Use targeted block",
+  "steps": [
+    { "type": "caption", "text": "Using the block in front of me.", "ticks": 40 },
+    { "type": "use_block", "hand": "main" }
+  ]
+}

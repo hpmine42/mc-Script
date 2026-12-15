@@ -1,6 +1,6 @@
 # MC Script
 
-An experimental, AI-independent **client-side** Fabric scene player targeting Minecraft Java **26.3**. It controls the local player using normal key mappings and view rotation, not teleportation or a fake player. This is an **unverified foundation**, not a finished release: the Minecraft integration, build and tests have not yet been run in the development environment.
+An experimental, AI-independent **client-side** Fabric scene player targeting Minecraft Java **26.3**. It controls the local player using normal key mappings and view rotation, not teleportation or a fake player. This is an **experimental foundation**, not a finished release: the Minecraft integration has not yet been run in a live game.
 
 ## Install and build
 
@@ -12,6 +12,6 @@ Playback obeys ordinary collisions, gravity and server rules; avoid hazardous te
 
 ## Current scope and caveats
 
-Implemented actions are `wait`, `move`, and `look`. Parallel groups can combine nonconflicting resources, such as camera and movement; conflicts are rejected before playback. There are no block/item interactions, pathfinding, inventory actions or in-game file selection yet. Camera interpolation is tick-based rather than frame interpolated. This implementation has **not** been tested in a live 26.3 client, on servers, or built in the current sandbox (no JDK/Gradle installed). Compatibility and actual input timing therefore require verification; do not treat this as production-ready.
+Implemented actions are `wait`, `move`, and `look`. Parallel groups can combine nonconflicting resources, such as camera and movement; conflicts are rejected before playback. There are no block/item interactions, pathfinding, inventory actions or in-game file selection yet. Camera interpolation is tick-based rather than frame interpolated. The previous revision built and passed its core tests in GitHub Actions with Java 25. The current sandbox has no JDK, so verification of changes relies on CI. This implementation has **not** been tested in a live 26.3 client or on servers. Actual input timing therefore requires verification; do not treat this as production-ready.
 
 See [format](docs/MCS_FORMAT.md), [actions](docs/ACTIONS.md), [architecture](docs/ARCHITECTURE.md), and [roadmap](docs/ROADMAP.md).

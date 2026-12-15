@@ -23,5 +23,6 @@ final class PlayerDriver implements Engine.Driver {
         }
     }
     public void finish(Scene.Action a) { if (a.type().equals("move")) release(); }
+    public void cancel(Scene.Action a) { if (a.type().equals("move")) release(); }
     public void release() { if (held!=null) { held.setDown(false); held=null; } }
 }

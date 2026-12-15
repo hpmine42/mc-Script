@@ -23,13 +23,39 @@ class CoreTest {
     }
     @Test void pauseResumeAndStopReleaseInputs() throws Exception {
         Scene s=parse("{\"version\":1,\"name\":\"x\",\"steps\":[{\"type\":\"move\",\"direction\":\"forward\",\"ticks\":2}]}");
-        class Driver implements Engine.Driver { int ticks,releases; public void start(Scene.Action a){} public void tick(Scene.Action a,int t){ticks++;} public void finish(Scene.Action a){} public void release(){releases++;} }
+        class Driver implements Engine.Driver { int ticks,releases; public void start(Scene.Action a){} public void tick(Scene.Action a,int t){ticks++;} public void finish(Scene.Action a){} public void cancel(Scene.Action a){} public void release(){releases++;} }
         Driver d=new Driver(); Engine e=new Engine(d); e.play(s); e.tick(); assertEquals(1,d.ticks); e.pause(); e.tick(); assertEquals(1,d.ticks); e.resume(); e.tick(); assertEquals(2,d.ticks); e.stop(); assertEquals(2,d.releases); assertEquals(Engine.State.CANCELLED,e.state());
     }
     @Test void groupRunsInParallel() throws Exception {
         Scene s=parse("{\"version\":1,\"name\":\"x\",\"steps\":[[{\"type\":\"wait\",\"ticks\":2},{\"type\":\"look\",\"ticks\":2,\"yaw\":90,\"pitch\":0}]]}");
-        List<String> seen=new ArrayList<>(); Engine e=new Engine(new Engine.Driver(){ public void start(Scene.Action a){} public void tick(Scene.Action a,int t){ seen.add(a.type()+t); } public void finish(Scene.Action a){} public void release(){} });
+        List<String> seen=new ArrayList<>(); Engine e=new Engine(new Engine.Driver(){ public void start(Scene.Action a){} public void tick(Scene.Action a,int t){ seen.add(a.type()+t); } public void finish(Scene.Action a){} public void cancel(Scene.Action a){} public void release(){} });
         e.play(s); e.tick(); assertEquals(List.of("wait1","look1"),seen); e.tick(); e.tick(); e.tick(); assertEquals(Engine.State.COMPLETED,e.state());
     }
     @Test void rejectsOversize() throws Exception { Path p=dir.resolve("big.mcs"); Files.write(p,new byte[SceneParser.MAX_BYTES+1]); assertThrows(IllegalArgumentException.class,() -> SceneParser.read(p)); }
+    @Test void failedParallelActionDoesNotReleaseOtherActionAndIsNotReportedAsSuccess() throws Exception {
+        Scene scene=parse("{\"version\":1,\"name\":\"x\",\"stop_on_error\":false,\"steps\":[[{\"type\":\"move\",\"direction\":\"forward\",\"ticks\":2},{\"type\":\"look\",\"ticks\":2,\"yaw\":90,\"pitch\":0}]]}");
+        class Driver implements Engine.Driver {
+            boolean held; int movementTicks; List<String> cancelled = new ArrayList<>();
+            public void start(Scene.Action a) {}
+            public void tick(Scene.Action a,int t) { if (a.type().equals("look")) throw new IllegalStateException("camera failure"); held=true; movementTicks++; }
+            public void finish(Scene.Action a) { if (a.type().equals("move")) held=false; }
+            public void cancel(Scene.Action a) { cancelled.add(a.type()); if (a.type().equals("move")) held=false; }
+            public void release() { held=false; }
+        }
+        Driver d=new Driver(); Engine engine=new Engine(d); engine.play(scene); engine.tick();
+        assertTrue(d.held); assertEquals(List.of("look"),d.cancelled);
+        engine.tick(); engine.tick(); engine.tick();
+        assertEquals(2,d.movementTicks); assertEquals(Engine.State.FAILED,engine.state());
+        assertTrue(engine.status().contains("camera failure")); assertFalse(d.held);
+    }
+    @Test void defaultFailureCancelsOthersAndReleases() throws Exception {
+        Scene scene=parse("{\"version\":1,\"name\":\"x\",\"steps\":[[{\"type\":\"move\",\"direction\":\"forward\",\"ticks\":2},{\"type\":\"look\",\"ticks\":2,\"yaw\":0,\"pitch\":0}]]}");
+        class Driver implements Engine.Driver {
+            boolean held; public void start(Scene.Action a) {} public void tick(Scene.Action a,int t) { if (a.type().equals("look")) throw new IllegalStateException("bad"); held=true; }
+            public void finish(Scene.Action a) {} public void cancel(Scene.Action a) {} public void release(){held=false;}
+        }
+        Driver d=new Driver(); Engine engine=new Engine(d); engine.play(scene); engine.tick();
+        assertEquals(Engine.State.FAILED,engine.state()); assertFalse(d.held); assertTrue(engine.status().contains("bad"));
+    }
+
 }

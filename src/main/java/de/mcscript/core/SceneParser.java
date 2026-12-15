@@ -62,8 +62,16 @@ public final class SceneParser {
         "look_relative", m -> look(m,"look_relative"),
         "caption", m -> { keys(m,"caption","type","ticks","text"); String text=string(m,"text"); if (text.isBlank() || text.length()>160 || text.codePoints().anyMatch(Character::isISOControl)) throw new IllegalArgumentException("caption text must be 1–160 printable characters"); return new Scene.Action("caption",integer(m,"ticks",1,1200),text,0,0,Set.of(Scene.Resource.OVERLAY)); },
         "hotbar", m -> { keys(m,"hotbar","type","slot"); return new Scene.Action("hotbar",1,"",integer(m,"slot",1,9),0,Set.of(Scene.Resource.INVENTORY,Scene.Resource.MAIN_HAND)); },
-        "use_block", m -> { keys(m,"use_block","type","hand"); String hand=string(m,"hand"); if (!Set.of("main","off").contains(hand)) throw new IllegalArgumentException("hand must be main or off"); return new Scene.Action("use_block",1,hand,0,0,Set.of(Scene.Resource.MOVEMENT,Scene.Resource.CAMERA,Scene.Resource.INVENTORY,hand.equals("main") ? Scene.Resource.MAIN_HAND : Scene.Resource.OFF_HAND)); }
+        "use_block", m -> interaction(m,"use_block"),
+        "place_block", m -> interaction(m,"place_block"),
+        "use_entity", m -> interaction(m,"use_entity"),
+        "mine_block", m -> { keys(m,"mine_block","type","ticks"); return new Scene.Action("mine_block",integer(m,"ticks",1,1200),"",0,0,Set.of(Scene.Resource.MOVEMENT,Scene.Resource.CAMERA,Scene.Resource.INVENTORY,Scene.Resource.MAIN_HAND)); }
     );
+    private static Scene.Action interaction(Map<String,Object> m, String type) {
+        keys(m,type,"type","hand"); String hand=string(m,"hand");
+        if (!Set.of("main","off").contains(hand)) throw new IllegalArgumentException("hand must be main or off");
+        return new Scene.Action(type,1,hand,0,0,Set.of(Scene.Resource.MOVEMENT,Scene.Resource.CAMERA,Scene.Resource.INVENTORY,hand.equals("main") ? Scene.Resource.MAIN_HAND : Scene.Resource.OFF_HAND));
+    }
     private static Scene.Action look(Map<String,Object> m, String type) {
         keys(m,type,"type","ticks","yaw","pitch");
         return new Scene.Action(type,integer(m,"ticks",1,1200),"",number(m,"yaw",-360,360),number(m,"pitch",-90,90),Set.of(Scene.Resource.CAMERA));

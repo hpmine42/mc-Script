@@ -71,4 +71,17 @@ class CoreTest {
         assertThrows(IllegalArgumentException.class, () -> parse("{\"version\":1,\"name\":\"x\",\"steps\":[[{\"type\":\"caption\",\"ticks\":2,\"text\":\"one\"},{\"type\":\"caption\",\"ticks\":2,\"text\":\"two\"}]]}"));
     }
 
+    @Test void validatesWorldInteractionActions() throws Exception {
+        Scene s=parse("{\"version\":1,\"name\":\"world\",\"steps\":[{\"type\":\"place_block\",\"hand\":\"main\"},{\"type\":\"mine_block\",\"ticks\":100},{\"type\":\"use_entity\",\"hand\":\"off\"}]} ");
+        assertEquals(100,s.steps().get(1).getFirst().ticks());
+        assertTrue(s.steps().get(1).getFirst().resources().contains(Scene.Resource.CAMERA));
+        assertTrue(s.steps().get(2).getFirst().resources().contains(Scene.Resource.OFF_HAND));
+    }
+    @Test void rejectsUnsafeWorldActionCombinationsAndInvalidValues() {
+        assertThrows(IllegalArgumentException.class,() -> parse("{\"version\":1,\"name\":\"x\",\"steps\":[{\"type\":\"mine_block\",\"ticks\":0}]}"));
+        assertThrows(IllegalArgumentException.class,() -> parse("{\"version\":1,\"name\":\"x\",\"steps\":[{\"type\":\"place_block\",\"hand\":\"left\"}]}"));
+        assertThrows(IllegalArgumentException.class,() -> parse("{\"version\":1,\"name\":\"x\",\"steps\":[[{\"type\":\"mine_block\",\"ticks\":10},{\"type\":\"move\",\"direction\":\"forward\",\"ticks\":10}]]}"));
+        assertThrows(IllegalArgumentException.class,() -> parse("{\"version\":1,\"name\":\"x\",\"steps\":[[{\"type\":\"use_entity\",\"hand\":\"off\"},{\"type\":\"hotbar\",\"slot\":1}]]}"));
+    }
+
 }

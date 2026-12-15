@@ -54,14 +54,24 @@ public final class SceneParser {
         }
         return new Scene(name, stop, result);
     }
+    // Fixed registry: scenes select only built-in validators, never code or class names.
+    private static final Map<String, java.util.function.Function<Map<String,Object>, Scene.Action>> ACTIONS = Map.of(
+        "wait", m -> { keys(m,"wait","type","ticks"); return new Scene.Action("wait",integer(m,"ticks",1,1200),"",0,0,Set.of()); },
+        "move", m -> { keys(m,"move","type","ticks","direction"); String d=string(m,"direction"); if (!Set.of("forward","back","left","right","jump","sneak","sprint_forward").contains(d)) throw new IllegalArgumentException("unknown movement direction: " + d); return new Scene.Action("move",integer(m,"ticks",1,1200),d,0,0,Set.of(Scene.Resource.MOVEMENT)); },
+        "look", m -> look(m,"look"),
+        "look_relative", m -> look(m,"look_relative"),
+        "caption", m -> { keys(m,"caption","type","ticks","text"); String text=string(m,"text"); if (text.isBlank() || text.length()>160 || text.codePoints().anyMatch(Character::isISOControl)) throw new IllegalArgumentException("caption text must be 1–160 printable characters"); return new Scene.Action("caption",integer(m,"ticks",1,1200),text,0,0,Set.of(Scene.Resource.OVERLAY)); },
+        "hotbar", m -> { keys(m,"hotbar","type","slot"); return new Scene.Action("hotbar",1,"",integer(m,"slot",1,9),0,Set.of(Scene.Resource.INVENTORY,Scene.Resource.MAIN_HAND)); },
+        "use_block", m -> { keys(m,"use_block","type","hand"); String hand=string(m,"hand"); if (!Set.of("main","off").contains(hand)) throw new IllegalArgumentException("hand must be main or off"); return new Scene.Action("use_block",1,hand,0,0,Set.of(Scene.Resource.MOVEMENT,Scene.Resource.CAMERA,Scene.Resource.INVENTORY,hand.equals("main") ? Scene.Resource.MAIN_HAND : Scene.Resource.OFF_HAND)); }
+    );
+    private static Scene.Action look(Map<String,Object> m, String type) {
+        keys(m,type,"type","ticks","yaw","pitch");
+        return new Scene.Action(type,integer(m,"ticks",1,1200),"",number(m,"yaw",-360,360),number(m,"pitch",-90,90),Set.of(Scene.Resource.CAMERA));
+    }
     private static Scene.Action action(Map<String,Object> m) {
-        String type = string(m, "type");
-        return switch (type) {
-            case "wait" -> { keys(m, type, "type", "ticks"); yield new Scene.Action(type, integer(m,"ticks",1,1200), "",0,0,Set.of()); }
-            case "move" -> { keys(m,type,"type","ticks","direction"); String d=string(m,"direction"); if (!Set.of("forward","back","left","right","jump","sneak").contains(d)) throw new IllegalArgumentException("unknown movement direction: " + d); yield new Scene.Action(type,integer(m,"ticks",1,1200),d,0,0,Set.of(Scene.Resource.MOVEMENT)); }
-            case "look" -> { keys(m,type,"type","ticks","yaw","pitch"); yield new Scene.Action(type,integer(m,"ticks",1,1200),"",number(m,"yaw",-360,360),number(m,"pitch",-90,90),Set.of(Scene.Resource.CAMERA)); }
-            default -> throw new IllegalArgumentException("unknown action: " + type);
-        };
+        String type=string(m,"type"); var parser=ACTIONS.get(type);
+        if (parser==null) throw new IllegalArgumentException("unknown action: " + type);
+        return parser.apply(m);
     }
     @SuppressWarnings("unchecked") private static Map<String,Object> object(Object o,String at) { if (!(o instanceof Map<?,?>)) throw new IllegalArgumentException(at + " must be object"); return (Map<String,Object>)o; }
     @SuppressWarnings("unchecked") private static List<Object> array(Object o,String at) { if (!(o instanceof List<?>)) throw new IllegalArgumentException(at + " must be array"); return (List<Object>)o; }

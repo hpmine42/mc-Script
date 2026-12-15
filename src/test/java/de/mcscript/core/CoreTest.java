@@ -58,4 +58,17 @@ class CoreTest {
         assertEquals(Engine.State.FAILED,engine.state()); assertFalse(d.held); assertTrue(engine.status().contains("bad"));
     }
 
+    @Test void newActionsValidateAndClaimResources() throws Exception {
+        Scene s=parse("{\"version\":1,\"name\":\"film\",\"steps\":[[{\"type\":\"look_relative\",\"ticks\":20,\"yaw\":40,\"pitch\":-5},{\"type\":\"caption\",\"ticks\":20,\"text\":\"Hallo\"},{\"type\":\"move\",\"ticks\":20,\"direction\":\"sprint_forward\"}],{\"type\":\"hotbar\",\"slot\":9},{\"type\":\"use_block\",\"hand\":\"off\"}]}");
+        assertEquals(3,s.steps().getFirst().size());
+        assertTrue(s.steps().get(1).getFirst().resources().contains(Scene.Resource.INVENTORY));
+        assertTrue(s.steps().get(2).getFirst().resources().contains(Scene.Resource.OFF_HAND));
+    }
+    @Test void newActionsRejectInvalidValuesAndUnsafeParallelInteractions() {
+        assertThrows(IllegalArgumentException.class, () -> parse("{\"version\":1,\"name\":\"x\",\"steps\":[{\"type\":\"hotbar\",\"slot\":10}]}"));
+        assertThrows(IllegalArgumentException.class, () -> parse("{\"version\":1,\"name\":\"x\",\"steps\":[{\"type\":\"use_block\",\"hand\":\"both\"}]}"));
+        assertThrows(IllegalArgumentException.class, () -> parse("{\"version\":1,\"name\":\"x\",\"steps\":[[{\"type\":\"use_block\",\"hand\":\"main\"},{\"type\":\"look\",\"ticks\":2,\"yaw\":0,\"pitch\":0}]]}"));
+        assertThrows(IllegalArgumentException.class, () -> parse("{\"version\":1,\"name\":\"x\",\"steps\":[[{\"type\":\"caption\",\"ticks\":2,\"text\":\"one\"},{\"type\":\"caption\",\"ticks\":2,\"text\":\"two\"}]]}"));
+    }
+
 }
